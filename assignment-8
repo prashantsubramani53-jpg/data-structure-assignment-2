@@ -1,0 +1,146 @@
+
+#include <iostream>
+using namespace std;
+
+class Product {
+public:
+    int id, quantity;
+    string name;
+    float price;
+};
+
+int main() {
+    Product p[50], temp;
+    int n = 0, choice, search;
+
+    do {
+        cout << "\n\n--- E-COMMERCE SYSTEM ---";
+        cout << "\n1. Add Product";
+        cout << "\n2. Display Products";
+        cout << "\n3. Search Product";
+        cout << "\n4. Update Stock";
+        cout << "\n5. Sort Products by Price";
+        cout << "\n6. Exit";
+
+        cout << "\nEnter choice: ";
+        cin >> choice;
+
+        switch(choice) {
+
+        case 1:
+            if(n == 50) {
+                cout << "\nProduct limit reached!";
+                break;
+            }
+
+            cout << "\nEnter Product ID: ";
+            cin >> p[n].id;
+
+            cout << "Enter Product Name: ";
+            cin >> p[n].name;
+
+            cout << "Enter Price: ";
+            cin >> p[n].price;
+
+            cout << "Enter Quantity: ";
+            cin >> p[n].quantity;
+
+            n++;
+
+            cout << "\nProduct Added Successfully!";
+            break;
+
+        case 2:
+            if(n == 0) {
+                cout << "\nNo Products Available!";
+                break;
+            }
+
+            cout << "\n--- PRODUCT DETAILS ---";
+
+            for(int i = 0; i < n; i++) {
+                cout << "\nID: " << p[i].id;
+                cout << "\nName: " << p[i].name;
+                cout << "\nPrice: Rs. " << p[i].price;
+                cout << "\nQuantity: " << p[i].quantity << "\n";
+            }
+            break;
+
+        case 3:
+            cout << "\nEnter Product ID: ";
+            cin >> search;
+
+            {
+                int found = 0;
+
+                for(int i = 0; i < n; i++) {
+                    if(p[i].id == search) {
+                        cout << "\nProduct Found!";
+                        cout << "\nName: " << p[i].name;
+                        cout << "\nPrice: Rs. " << p[i].price;
+                        cout << "\nQuantity: " << p[i].quantity;
+                        found = 1;
+                        break;
+                    }
+                }
+
+                if(found == 0)
+                    cout << "\nProduct Not Found!";
+            }
+            break;
+
+        case 4:
+            cout << "\nEnter Product ID: ";
+            cin >> search;
+
+            {
+                int found = 0;
+
+                for(int i = 0; i < n; i++) {
+                    if(p[i].id == search) {
+                        cout << "Enter New Quantity: ";
+                        cin >> p[i].quantity;
+
+                        cout << "\nStock Updated!";
+                        found = 1;
+                        break;
+                    }
+                }
+
+                if(found == 0)
+                    cout << "\nProduct Not Found!";
+            }
+            break;
+
+        case 5:
+            // Bubble Sort by Price
+            for(int i = 0; i < n-1; i++) {
+                for(int j = 0; j < n-i-1; j++) {
+                    if(p[j].price > p[j+1].price) {
+                        temp = p[j];
+                        p[j] = p[j+1];
+                        p[j+1] = temp;
+                    }
+                }
+            }
+
+            cout << "\n--- PRODUCTS SORTED BY PRICE ---";
+
+            for(int i = 0; i < n; i++) {
+                cout << "\n" << p[i].name
+                     << " - Rs. " << p[i].price;
+            }
+            break;
+
+        case 6:
+            cout << "\nThank You!";
+            break;
+
+        default:
+            cout << "\nInvalid Choice!";
+        }
+
+    } while(choice != 6);
+
+    return 0;
+}

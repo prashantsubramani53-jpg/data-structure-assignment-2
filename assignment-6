@@ -1,0 +1,82 @@
+
+#include <stdio.h>
+
+int queue[50];
+int front = 0, rear = -1;
+
+void generateToken() {
+    if(rear == 49) {
+        printf("\nQueue is Full!");
+    }
+    else {
+        rear++;
+        queue[rear] = rear + 1;
+        printf("\nYour Token Number is: %d",
+               queue[rear]);
+    }
+}
+
+void serveCustomer() {
+    if(front > rear) {
+        printf("\nNo Customers Waiting!");
+    }
+    else {
+        printf("\nServing Token Number: %d",
+               queue[front]);
+        front++;
+    }
+}
+
+void displayQueue() {
+    int i;
+
+    if(front > rear) {
+        printf("\nNo Customers Waiting!");
+    }
+    else {
+        printf("\nWaiting Customers:\n");
+
+        for(i = front; i <= rear; i++) {
+            printf("Token %d\n", queue[i]);
+        }
+    }
+}
+
+int main() {
+    int choice;
+
+    do {
+        printf("\n\n--- BANK TOKEN SYSTEM ---");
+        printf("\n1. Generate Token");
+        printf("\n2. Serve Customer");
+        printf("\n3. Display Waiting Customers");
+        printf("\n4. Exit");
+
+        printf("\nEnter your choice: ");
+        scanf("%d", &choice);
+
+        switch(choice) {
+            case 1:
+                generateToken();
+                break;
+
+            case 2:
+                serveCustomer();
+                break;
+
+            case 3:
+                displayQueue();
+                break;
+
+            case 4:
+                printf("\nThank You!");
+                break;
+
+            default:
+                printf("\nInvalid Choice!");
+        }
+
+    } while(choice != 4);
+
+    return 0;
+}

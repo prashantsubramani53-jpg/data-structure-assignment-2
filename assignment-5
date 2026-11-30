@@ -1,0 +1,111 @@
+
+#include <stdio.h>
+
+struct Order {
+    int id;
+    char name[30];
+    int quantity;
+    float price;
+    float total;
+};
+
+int main() {
+    struct Order o[50];
+    int n = 0, choice, search, i;
+
+    do {
+        printf("\n\n--- RESTAURANT ORDER SYSTEM ---");
+        printf("\n1. Add Order");
+        printf("\n2. Display Orders");
+        printf("\n3. Search Order");
+        printf("\n4. Total Bill");
+        printf("\n5. Exit");
+
+        printf("\nEnter your choice: ");
+        scanf("%d", &choice);
+
+        switch(choice) {
+
+        case 1:
+            if(n == 50) {
+                printf("\nOrder limit reached!");
+                break;
+            }
+
+            printf("\nEnter Order ID: ");
+            scanf("%d", &o[n].id);
+
+            printf("Enter Food Name: ");
+            scanf("%s", o[n].name);
+
+            printf("Enter Quantity: ");
+            scanf("%d", &o[n].quantity);
+
+            printf("Enter Price: ");
+            scanf("%f", &o[n].price);
+
+            o[n].total = o[n].quantity * o[n].price;
+
+            n++;
+
+            printf("\nOrder Added Successfully!");
+            break;
+
+        case 2:
+            if(n == 0) {
+                printf("\nNo orders available!");
+                break;
+            }
+
+            printf("\n--- ORDER DETAILS ---");
+
+            for(i = 0; i < n; i++) {
+                printf("\nOrder ID: %d", o[i].id);
+                printf("\nFood: %s", o[i].name);
+                printf("\nQuantity: %d", o[i].quantity);
+                printf("\nTotal: Rs. %.2f\n", o[i].total);
+            }
+            break;
+
+        case 3:
+            printf("\nEnter Order ID to search: ");
+            scanf("%d", &search);
+
+            for(i = 0; i < n; i++) {
+                if(o[i].id == search) {
+                    printf("\nOrder Found!");
+                    printf("\nFood: %s", o[i].name);
+                    printf("\nQuantity: %d", o[i].quantity);
+                    printf("\nTotal: Rs. %.2f", o[i].total);
+                    break;
+                }
+            }
+
+            if(i == n)
+                printf("\nOrder Not Found!");
+            break;
+
+        case 4:
+            {
+                float bill = 0;
+
+                for(i = 0; i < n; i++) {
+                    bill += o[i].total;
+                }
+
+                printf("\nTotal Restaurant Bill: Rs. %.2f", bill);
+            }
+            break;
+
+        case 5:
+            printf("\nThank You! Visit Again.");
+            break;
+
+        default:
+            printf("\nInvalid Choice!");
+        }
+
+    } while(choice != 5);
+
+    return 0;
+}

@@ -1,0 +1,118 @@
+
+#include <iostream>
+using namespace std;
+
+class File {
+public:
+    string name;
+};
+
+int main() {
+    File f[50];
+    int n = 0, choice;
+    string search;
+
+    do {
+        cout << "\n\n--- FILE MANAGEMENT SYSTEM ---";
+        cout << "\n1. Create File";
+        cout << "\n2. Display Files";
+        cout << "\n3. Search File";
+        cout << "\n4. Delete File";
+        cout << "\n5. Total Files";
+        cout << "\n6. Exit";
+
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch(choice) {
+
+        case 1:
+            if(n == 50) {
+                cout << "\nFile limit reached!";
+                break;
+            }
+
+            cout << "\nEnter File Name: ";
+            cin >> f[n].name;
+
+            n++;
+
+            cout << "\nFile Created Successfully!";
+            break;
+
+        case 2:
+            if(n == 0) {
+                cout << "\nNo Files Available!";
+                break;
+            }
+
+            cout << "\n--- FILE LIST ---";
+
+            for(int i = 0; i < n; i++) {
+                cout << "\n" << f[i].name;
+            }
+            break;
+
+        case 3:
+            cout << "\nEnter File Name to Search: ";
+            cin >> search;
+
+            {
+                int found = 0;
+
+                for(int i = 0; i < n; i++) {
+                    if(f[i].name == search) {
+                        cout << "\nFile Found!";
+                        found = 1;
+                        break;
+                    }
+                }
+
+                if(found == 0)
+                    cout << "\nFile Not Found!";
+            }
+            break;
+
+        case 4:
+            cout << "\nEnter File Name to Delete: ";
+            cin >> search;
+
+            {
+                int found = 0;
+
+                for(int i = 0; i < n; i++) {
+                    if(f[i].name == search) {
+
+                        for(int j = i; j < n-1; j++) {
+                            f[j] = f[j+1];
+                        }
+
+                        n--;
+                        found = 1;
+
+                        cout << "\nFile Deleted Successfully!";
+                        break;
+                    }
+                }
+
+                if(found == 0)
+                    cout << "\nFile Not Found!";
+            }
+            break;
+
+        case 5:
+            cout << "\nTotal Files: " << n;
+            break;
+
+        case 6:
+            cout << "\nThank You!";
+            break;
+
+        default:
+            cout << "\nInvalid Choice!";
+        }
+
+    } while(choice != 6);
+
+    return 0;
+}

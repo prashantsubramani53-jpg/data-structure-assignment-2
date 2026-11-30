@@ -1,0 +1,129 @@
+
+#include <iostream>
+using namespace std;
+
+class Student {
+public:
+    int roll;
+    string name;
+    string course;
+};
+
+int main() {
+    Student s[50];
+    int n = 0, choice, search;
+
+    do {
+        cout << "\n\n--- UNIVERSITY MANAGEMENT SYSTEM ---";
+        cout << "\n1. Register Student";
+        cout << "\n2. Display Students";
+        cout << "\n3. Search Student";
+        cout << "\n4. Enroll in Course";
+        cout << "\n5. Display Course Details";
+        cout << "\n6. Exit";
+
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch(choice) {
+
+        case 1:
+            if(n == 50) {
+                cout << "\nStudent limit reached!";
+                break;
+            }
+
+            cout << "\nEnter Roll Number: ";
+            cin >> s[n].roll;
+
+            cout << "Enter Student Name: ";
+            cin >> s[n].name;
+
+            s[n].course = "Not Enrolled";
+
+            n++;
+
+            cout << "\nStudent Registered Successfully!";
+            break;
+
+        case 2:
+            if(n == 0) {
+                cout << "\nNo Student Records!";
+                break;
+            }
+
+            cout << "\n--- STUDENT DETAILS ---";
+
+            for(int i = 0; i < n; i++) {
+                cout << "\nRoll Number: " << s[i].roll;
+                cout << "\nName: " << s[i].name;
+                cout << "\nCourse: " << s[i].course << "\n";
+            }
+            break;
+
+        case 3:
+            cout << "\nEnter Roll Number: ";
+            cin >> search;
+
+            {
+                int found = 0;
+
+                for(int i = 0; i < n; i++) {
+                    if(s[i].roll == search) {
+                        cout << "\nStudent Found!";
+                        cout << "\nName: " << s[i].name;
+                        cout << "\nCourse: " << s[i].course;
+                        found = 1;
+                        break;
+                    }
+                }
+
+                if(found == 0)
+                    cout << "\nStudent Not Found!";
+            }
+            break;
+
+        case 4:
+            cout << "\nEnter Roll Number: ";
+            cin >> search;
+
+            {
+                int found = 0;
+
+                for(int i = 0; i < n; i++) {
+                    if(s[i].roll == search) {
+                        cout << "Enter Course Name: ";
+                        cin >> s[i].course;
+
+                        cout << "\nCourse Enrolled Successfully!";
+                        found = 1;
+                        break;
+                    }
+                }
+
+                if(found == 0)
+                    cout << "\nStudent Not Found!";
+            }
+            break;
+
+        case 5:
+            cout << "\n--- COURSE DETAILS ---";
+
+            for(int i = 0; i < n; i++) {
+                cout << "\n" << s[i].name
+                     << " - " << s[i].course;
+            }
+            break;
+
+        case 6:
+            cout << "\nThank You!";
+            break;
+
+        default:
+            cout << "\nInvalid Choice!";
+        }
+
+    } while(choice != 6);
+
+    return 0;
+}

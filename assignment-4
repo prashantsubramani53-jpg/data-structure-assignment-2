@@ -1,0 +1,97 @@
+
+#include <stdio.h>
+
+struct Student {
+    int roll;
+    char name[30];
+    int marks;
+    int rank;
+};
+
+int main() {
+    struct Student s[50], temp;
+    int n, choice, search, i, j;
+
+    printf("Enter number of students: ");
+    scanf("%d", &n);
+
+    for(i = 0; i < n; i++) {
+        printf("\nEnter Roll Number: ");
+        scanf("%d", &s[i].roll);
+
+        printf("Enter Name: ");
+        scanf("%s", s[i].name);
+
+        printf("Enter Marks: ");
+        scanf("%d", &s[i].marks);
+    }
+
+    do {
+        printf("\n\n--- STUDENT MANAGEMENT SYSTEM ---");
+        printf("\n1. Display Students");
+        printf("\n2. Search Student");
+        printf("\n3. Display Ranking");
+        printf("\n4. Exit");
+
+        printf("\nEnter choice: ");
+        scanf("%d", &choice);
+
+        switch(choice) {
+
+        case 1:
+            for(i = 0; i < n; i++) {
+                printf("\nRoll: %d", s[i].roll);
+                printf("\nName: %s", s[i].name);
+                printf("\nMarks: %d\n", s[i].marks);
+            }
+            break;
+
+        case 2:
+            printf("\nEnter Roll Number: ");
+            scanf("%d", &search);
+
+            for(i = 0; i < n; i++) {
+                if(s[i].roll == search) {
+                    printf("\nStudent Found!");
+                    printf("\nName: %s", s[i].name);
+                    printf("\nMarks: %d", s[i].marks);
+                    break;
+                }
+            }
+
+            if(i == n)
+                printf("\nStudent Not Found!");
+            break;
+
+        case 3:
+            // Bubble Sort
+            for(i = 0; i < n-1; i++) {
+                for(j = 0; j < n-i-1; j++) {
+                    if(s[j].marks < s[j+1].marks) {
+                        temp = s[j];
+                        s[j] = s[j+1];
+                        s[j+1] = temp;
+                    }
+                }
+            }
+
+            printf("\n--- STUDENT RANKING ---");
+
+            for(i = 0; i < n; i++) {
+                printf("\nRank %d: %s - %d Marks",
+                       i+1, s[i].name, s[i].marks);
+            }
+            break;
+
+        case 4:
+            printf("\nThank You!");
+            break;
+
+        default:
+            printf("\nInvalid Choice!");
+        }
+
+    } while(choice != 4);
+
+    return 0;
+}

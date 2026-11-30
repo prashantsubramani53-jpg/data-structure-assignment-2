@@ -1,0 +1,105 @@
+
+#include <iostream>
+using namespace std;
+
+class Patient {
+public:
+    int id, age;
+    string name, disease;
+};
+
+int main() {
+    Patient p[50];
+    int n = 0, choice, search;
+
+    do {
+        cout << "\n\n--- SMART HOSPITAL SYSTEM ---";
+        cout << "\n1. Add Patient";
+        cout << "\n2. Display Patients";
+        cout << "\n3. Search Patient";
+        cout << "\n4. Total Patients";
+        cout << "\n5. Exit";
+
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch(choice) {
+
+        case 1:
+            if(n == 50) {
+                cout << "\nPatient limit reached!";
+                break;
+            }
+
+            cout << "\nEnter Patient ID: ";
+            cin >> p[n].id;
+
+            cout << "Enter Name: ";
+            cin >> p[n].name;
+
+            cout << "Enter Age: ";
+            cin >> p[n].age;
+
+            cout << "Enter Disease: ";
+            cin >> p[n].disease;
+
+            n++;
+
+            cout << "\nPatient Added Successfully!";
+            break;
+
+        case 2:
+            if(n == 0) {
+                cout << "\nNo Patient Records!";
+                break;
+            }
+
+            cout << "\n--- PATIENT DETAILS ---";
+
+            for(int i = 0; i < n; i++) {
+                cout << "\nID: " << p[i].id;
+                cout << "\nName: " << p[i].name;
+                cout << "\nAge: " << p[i].age;
+                cout << "\nDisease: " << p[i].disease << "\n";
+            }
+            break;
+
+        case 3:
+            cout << "\nEnter Patient ID: ";
+            cin >> search;
+
+            {
+                int found = 0;
+
+                for(int i = 0; i < n; i++) {
+                    if(p[i].id == search) {
+                        cout << "\nPatient Found!";
+                        cout << "\nName: " << p[i].name;
+                        cout << "\nAge: " << p[i].age;
+                        cout << "\nDisease: " << p[i].disease;
+                        found = 1;
+                        break;
+                    }
+                }
+
+                if(found == 0)
+                    cout << "\nPatient Not Found!";
+            }
+            break;
+
+        case 4:
+            cout << "\nTotal Patients: " << n;
+            break;
+
+        case 5:
+            cout << "\nThank You!";
+            break;
+
+        default:
+            cout << "\nInvalid Choice!";
+        }
+
+    } while(choice != 5);
+
+    return 0;
+}

@@ -1,0 +1,314 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <queue>
+#include <unordered_map>
+#include <algorithm>
+#include <limits>
+#include <cmath>
+#include <iomanip>
+
+using namespace std;
+
+struct Location {
+    int id;
+    string name;
+    double x, y; // Optional coordinates for Divide & Conquer spatial queries
+};
+
+struct Edge {
+    int u, v;
+    int weight; // Distance, travel time, or construction cost
+};
+
+class DSU {
+    vector<int> parent, rankVec;
+public:
+    explicit DSU(int n) : parent(n), rankVec(n, 0) {
+        for (int i = 0; i < n; ++i) parent[i] = i;
+    }
+
+    int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);
+        return parent[x];
+    }
+
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
+        if (a == b) return false;
+        if (rankVec[a] < rankVec[b]) swap(a, b);
+        parent[b] = a;
+        if (rankVec[a] == rankVec[b]) rankVec[a]++;
+        return true;
+    }
+};
+
+class SmartCityGraph {
+    int n;
+    vector<Location> locations;
+    vector<vector<pair<int, int>>> adj; // {neighbor, weight}
+    vector<Edge> edges;
+
+    // Divide & Conquer: Merge Sort edges by weight (for Kruskal's MST)
+    void mergeEdges(vector<Edge>& arr, int left, int mid, int right) {
+        vector<Edge> temp;
+        temp.reserve(right - left + 1);
+        int i = left, j = mid + 1;
+
+        while (i <= mid && j <= right) {
+            if (arr[i].weight <= arr[j].weight) temp.push_back(arr[i++]);
+            else temp.push_back(arr[j++]);
+        }
+        while (i <= mid) temp.push_back(arr[i++]);
+        while (j <= right) temp.push_back(arr[j++]);
+
+        for (int k = 0; k < static_cast<int>(temp.size()); ++k) {
+            arr[left + k] = temp[k];
+        }
+    }
+
+    void mergeSortEdges(vector<Edge>& arr, int left, int right) {
+        if (left >= right) return;
+        int mid = left + (right - left) / 2;
+        mergeSortEdges(arr, left, mid);
+        mergeSortEdges(arr, mid + 1, right);
+        mergeEdges(arr, left, mid, right);
+    }
+
+    // Divide & Conquer: Closest pair of locations by Euclidean coordinates
+    static double dist(const Location& a, const Location& b) {
+        return hypot(a.x - b.x, a.y - b.y);
+    }
+
+    double closestPairRec(vector<Location>& ptsByX, int left, int right, pair<int, int>& bestPair) {
+        if (right - left <= 3) {
+            double best = numeric_limits<double>::infinity();
+            for (int i = left; i <= right; ++i) {
+                for (int j = i + 1; j <= right; ++j) {
+                    double d = dist(ptsByX[i], ptsByX[j]);
+                    if (d < best) {
+                        best = d;
+                        bestPair = {ptsByX[i].id, ptsByX[j].id};
+                    }
+                }
+            }
+            sort(ptsByX.begin() + left, ptsByX.begin() + right + 1,
+                 [](const Location& a, const Location& b) { return a.y < b.y; });
+            return best;
+        }
+
+        int mid = left + (right - left) / 2;
+        double midX = ptsByX[mid].x;
+
+        pair<int, int> leftPair, rightPair;
+        double dl = closestPairRec(ptsByX, left, mid, leftPair);
+        double dr = closestPairRec(ptsByX, mid + 1, right, rightPair);
+
+        double d = dl;
+        bestPair = leftPair;
+        if (dr < d) {
+            d = dr;
+            bestPair = rightPair;
+        }
+
+        vector<Location> merged(right - left + 1);
+        merge(ptsByX.begin() + left, ptsByX.begin() + mid + 1,
+              ptsByX.begin() + mid + 1, ptsByX.begin() + right + 1,
+              merged.begin(),
+              [](const Location& a, const Location& b) { return a.y < b.y; });
+        copy(merged.begin(), merged.end(), ptsByX.begin() + left);
+
+        vector<Location> strip;
+        for (int i = left; i <= right; ++i) {
+            if (fabs(ptsByX[i].x - midX) < d) strip.push_back(ptsByX[i]);
+        }
+
+        for (size_t i = 0; i < strip.size(); ++i) {
+            for (size_t j = i + 1; j < strip.size() && (strip[j].y - strip[i].y) < d; ++j) {
+                double ds = dist(strip[i], strip[j]);
+                if (ds < d) {
+                    d = ds;
+                    bestPair = {strip[i].id, strip[j].id};
+                }
+            }
+        }
+        return d;
+    }
+
+    void dfsUtil(int u, vector<bool>& visited, vector<int>& order) const {
+        visited[u] = true;
+        order.push_back(u);
+        for (const auto& [v, w] : adj[u]) {
+            if (!visited[v]) dfsUtil(v, visited, order);
+        }
+    }
+
+public:
+    explicit SmartCityGraph(int vertices) : n(vertices), locations(vertices), adj(vertices) {}
+
+    void setLocation(int id, const string& name, double x = 0.0, double y = 0.0) {
+        locations[id] = {id, name, x, y};
+    }
+
+    void addRoad(int u, int v, int weight) {
+        adj[u].push_back({v, weight});
+        adj[v].push_back({u, weight});
+        edges.push_back({u, v, weight});
+    }
+
+    void printBFS(int start) const {
+        vector<bool> visited(n, false);
+        queue<int> q;
+        visited[start] = true;
+        q.push(start);
+
+        cout << "BFS Traversal from " << locations[start].name << ": ";
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            cout << locations[u].name << (q.empty() ? "" : " -> ");
+            for (const auto& [v, w] : adj[u]) {
+                if (!visited[v]) {
+                    visited[v] = true;
+                    q.push(v);
+                }
+            }
+        }
+        cout << "\n";
+    }
+
+    void printDFS(int start) const {
+        vector<bool> visited(n, false);
+        vector<int> order;
+        dfsUtil(start, visited, order);
+
+        cout << "DFS Traversal from " << locations[start].name << ": ";
+        for (size_t i = 0; i < order.size(); ++i) {
+            cout << locations[order[i]].name << (i + 1 == order.size() ? "" : " -> ");
+        }
+        cout << "\n";
+    }
+
+    // Greedy: Dijkstra's Shortest Path
+    void dijkstraShortestPath(int src, int dest) const {
+        const int INF = numeric_limits<int>::max();
+        vector<int> dist(n, INF), parent(n, -1);
+        priority_queue<pair<int, int>, vector<pair<int, int>>, greater<>> pq;
+
+        dist[src] = 0;
+        pq.push({0, src});
+
+        while (!pq.empty()) {
+            auto [d, u] = pq.top();
+            pq.pop();
+            if (d > dist[u]) continue;
+            if (u == dest) break;
+
+            for (const auto& [v, w] : adj[u]) {
+                if (dist[u] != INF && dist[u] + w < dist[v]) {
+                    dist[v] = dist[u] + w;
+                    parent[v] = u;
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+
+        if (dist[dest] == INF) {
+            cout << "No path between " << locations[src].name << " and " << locations[dest].name << ".\n";
+            return;
+        }
+
+        vector<int> path;
+        for (int cur = dest; cur != -1; cur = parent[cur]) path.push_back(cur);
+        reverse(path.begin(), path.end());
+
+        cout << "Shortest Path (" << locations[src].name << " -> " << locations[dest].name
+             << ", cost = " << dist[dest] << "): ";
+        for (size_t i = 0; i < path.size(); ++i) {
+            cout << locations[path[i]].name << (i + 1 == path.size() ? "" : " -> ");
+        }
+        cout << "\n";
+    }
+
+    // Greedy + Divide & Conquer (Merge Sort): Kruskal's MST
+    void kruskalMST() {
+        vector<Edge> sortedEdges = edges;
+        if (!sortedEdges.empty()) {
+            mergeSortEdges(sortedEdges, 0, static_cast<int>(sortedEdges.size()) - 1);
+        }
+
+        DSU dsu(n);
+        int totalCost = 0;
+        vector<Edge> mst;
+
+        for (const auto& e : sortedEdges) {
+            if (dsu.unite(e.u, e.v)) {
+                mst.push_back(e);
+                totalCost += e.weight;
+            }
+        }
+
+        cout << "Kruskal's MST (Total Cost = " << totalCost << "):\n";
+        for (const auto& e : mst) {
+            cout << "  " << locations[e.u].name << " -- " << locations[e.v].name
+                 << " (cost: " << e.weight << ")\n";
+        }
+    }
+
+    // Greedy: Prim's MST
+    void primMST(int start = 0) const {
+        vector<bool> inMST(n, false);
+        priority_queue<tuple<int, int, int>, vector<tuple<int, int, int>>, greater<>> pq;
+
+        inMST[start] = true;
+        for (const auto& [v, w] : adj[start]) pq.push({w, start, v});
+
+        int totalCost = 0;
+        vector<Edge> mst;
+
+        while (!pq.empty() && static_cast<int>(mst.size()) < n - 1) {
+            auto [w, u, v] = pq.top();
+            pq.pop();
+            if (inMST[v]) continue;
+
+            inMST[v] = true;
+            mst.push_back({u, v, w});
+            totalCost += w;
+
+            for (const auto& [nxt, nw] : adj[v]) {
+                if (!inMST[nxt]) pq.push({nw, v, nxt});
+            }
+        }
+
+        cout << "Prim's MST (Total Cost = " << totalCost << "):\n";
+        for (const auto& e : mst) {
+            cout << "  " << locations[e.u].name << " -- " << locations[e.v].name
+                 << " (cost: " << e.weight << ")\n";
+        }
+    }
+
+    // Divide & Conquer: Closest Pair of Locations (for sensor/hub placement)
+    void closestHubPair() const {
+        if (n < 2) return;
+        vector<Location> pts = locations;
+        sort(pts.begin(), pts.end(), [](const Location& a, const Location& b) {
+            if (a.x != b.x) return a.x < b.x;
+            return a.y < b.y;
+        });
+
+        pair<int, int> bestPair{0, 1};
+        double bestDist = closestPairRec(pts, 0, n - 1, bestPair);
+
+        cout << fixed << setprecision(2);
+        cout << "Closest Hub Pair (Divide & Conquer): "
+             << locations[bestPair.first].name << " & " << locations[bestPair.second].name
+             << " (distance = " << bestDist << ")\n";
+    }
+};
+
+int main() {
+    SmartCityGraph city(6);
+    city.setLocation(0, "Central Hub", 0.0, 0.0);
+    city.setLocation(1, "Tech Park", 4.0, 1.0);
+    city.setLocation(2, "Civic Center", 2.5, 4.0);

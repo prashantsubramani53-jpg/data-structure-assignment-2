@@ -1,0 +1,204 @@
+#include <algorithm>
+#include <iostream>
+#include <limits>
+#include <queue>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+struct Edge {
+    int to;
+    double weight;
+};
+
+struct UndirectedEdge {
+    int u;
+    int v;
+    double weight;
+};
+
+class DSU {
+public:
+    explicit DSU(int n) : parent(n), rank(n, 0) {
+        for (int i = 0; i < n; ++i) parent[i] = i;
+    }
+
+    int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);
+        return parent[x];
+    }
+
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
+        if (a == b) return false;
+        if (rank[a] < rank[b]) std::swap(a, b);
+        parent[b] = a;
+        if (rank[a] == rank[b]) ++rank[a];
+        return true;
+    }
+
+private:
+    std::vector<int> parent;
+    std::vector<int> rank;
+};
+
+class CourierNetwork {
+public:
+    explicit CourierNetwork(int n) : n_(n), adj_(n) {}
+
+    void setLocationName(int id, const std::string& name) {
+        names_[id] = name;
+    }
+
+    // Directed road for reachability & shortest-path routing
+    void addDirectedRoute(int from, int to, double weight) {
+        adj_[from].push_back({to, weight});
+        undirected_edges_.push_back({from, to, weight});
+    }
+
+    // Bidirectional road (common for hub-to-hub backbone planning)
+    void addBidirectionalRoute(int u, int v, double weight) {
+        adj_[u].push_back({v, weight});
+        adj_[v].push_back({u, weight});
+        undirected_edges_.push_back({u, v, weight});
+    }
+
+    std::vector<int> getReachableLocations(int start) const {
+        std::vector<bool> visited(n_, false);
+        std::queue<int> q;
+        std::vector<int> reachable;
+
+        visited[start] = true;
+        q.push(start);
+
+        while (!q.empty()) {
+            int curr = q.front();
+            q.pop();
+            reachable.push_back(curr);
+
+            for (const auto& edge : adj_[curr]) {
+                if (!visited[edge.to]) {
+                    visited[edge.to] = true;
+                    q.push(edge.to);
+                }
+            }
+        }
+        return reachable;
+    }
+
+    std::pair<double, std::vector<int>> shortestPath(int start, int target) const {
+        const double INF = std::numeric_limits<double>::infinity();
+        std::vector<double> dist(n_, INF);
+        std::vector<int> parent(n_, -1);
+
+        using State = std::pair<double, int>;
+        std::priority_queue<State, std::vector<State>, std::greater<State>> pq;
+
+        dist[start] = 0.0;
+        pq.push({0.0, start});
+
+        while (!pq.empty()) {
+            auto [d, u] = pq.top();
+            pq.pop();
+
+            if (d > dist[u]) continue;
+            if (u == target) break;
+
+            for (const auto& edge : adj_[u]) {
+                if (edge.weight < 0) continue; // Dijkstra requires non-negative weights
+                double nd = d + edge.weight;
+                if (nd < dist[edge.to]) {
+                    dist[edge.to] = nd;
+                    parent[edge.to] = u;
+                    pq.push({nd, edge.to});
+                }
+            }
+        }
+
+        if (dist[target] == INF) {
+            return {INF, {}};
+        }
+
+        std::vector<int> path;
+        for (int curr = target; curr != -1; curr = parent[curr]) {
+            path.push_back(curr);
+        }
+        std::reverse(path.begin(), path.end());
+        return {dist[target], path};
+    }
+
+    std::pair<double, std::vector<UndirectedEdge>> minimumCostNetwork() const {
+        std::vector<UndirectedEdge> sorted_edges = undirected_edges_;
+        std::sort(sorted_edges.begin(), sorted_edges.end(),
+                  [](const UndirectedEdge& a, const UndirectedEdge& b) {
+                      return a.weight < b.weight;
+                  });
+
+        DSU dsu(n_);
+        double total_cost = 0.0;
+        std::vector<UndirectedEdge> mst;
+
+        for (const auto& e : sorted_edges) {
+            if (dsu.unite(e.u, e.v)) {
+                mst.push_back(e);
+                total_cost += e.weight;
+            }
+        }
+        return {total_cost, mst};
+    }
+
+    std::string label(int id) const {
+        auto it = names_.find(id);
+        return (it != names_.end()) ? it->second : ("Node_" + std::to_string(id));
+    }
+
+private:
+    int n_;
+    std::vector<std::vector<Edge>> adj_;
+    std::vector<UndirectedEdge> undirected_edges_;
+    std::unordered_map<int, std::string> names_;
+};
+
+int main() {
+    CourierNetwork net(6);
+    net.setLocationName(0, "Central Warehouse");
+    net.setLocationName(1, "Hub A");
+    net.setLocationName(2, "Hub B");
+    net.setLocationName(3, "Delivery Center 1");
+    net.setLocationName(4, "Delivery Center 2");
+    net.setLocationName(5, "Isolated Outpost");
+
+    net.addBidirectionalRoute(0, 1, 4.0);
+    net.addBidirectionalRoute(0, 2, 2.0);
+    net.addBidirectionalRoute(1, 3, 5.0);
+    net.addBidirectionalRoute(2, 1, 1.0);
+    net.addBidirectionalRoute(2, 4, 8.0);
+    net.addBidirectionalRoute(3, 4, 2.0);
+    net.addDirectedRoute(5, 4, 3.0); // Incoming only; unreachable from warehouse 0
+
+    // 1. Reachable locations from warehouse
+    auto reachable = net.getReachableLocations(0);
+    std::cout << "Reachable from " << net.label(0) << ": ";
+    for (size_t i = 0; i < reachable.size(); ++i) {
+        std::cout << net.label(reachable[i]) << (i + 1 < reachable.size() ? ", " : "\n");
+    }
+
+    // 2. Shortest delivery route
+    auto [cost, path] = net.shortestPath(0, 4);
+    std::cout << "Shortest route to " << net.label(4) << " (cost " << cost << "): ";
+    for (size_t i = 0; i < path.size(); ++i) {
+        std::cout << net.label(path[i]) << (i + 1 < path.size() ? " -> " : "\n");
+    }
+
+    // 3. Minimum-cost transportation network (MST)
+    auto [mst_cost, mst] = net.minimumCostNetwork();
+    std::cout << "Minimum-cost backbone total: " << mst_cost << "\n";
+    for (const auto& e : mst) {
+        std::cout << "  " << net.label(e.u) << " -- " << net.label(e.v)
+                  << " (cost " << e.weight << ")\n";
+    }
+
+    return 0;
+}

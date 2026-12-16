@@ -1,0 +1,337 @@
+#include <iostream>
+#include <string>
+#include <queue>
+#include <vector>
+
+using namespace std;
+
+// Structure to store candidate details
+struct Candidate {
+    int id;
+    string name;
+    string skills;
+    int score; // Interview/AI suitability score (out of 100)
+};
+
+// ==========================================
+// 1. BINARY SEARCH TREE (BST) FOR RECORDS
+// ==========================================
+struct Node {
+    Candidate data;
+    Node* left;
+    Node* right;
+
+    Node(Candidate c) {
+        data = c;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+class CandidateBST {
+private:
+    Node* root;
+
+    // Helper: Insert a node recursively
+    Node* insert(Node* node, Candidate c) {
+        if (node == nullptr) {
+            return new Node(c);
+        }
+        if (c.id < node->data.id) {
+            node->left = insert(node->left, c);
+        } else if (c.id > node->data.id) {
+            node->right = insert(node->right, c);
+        } else {
+            cout << "Error: Candidate ID " << c.id << " already exists!\n";
+        }
+        return node;
+    }
+
+    // Helper: Search by ID
+    Node* search(Node* node, int id) {
+        if (node == nullptr || node->data.id == id) {
+            return node;
+        }
+        if (id < node->data.id) {
+            return search(node->left, id);
+        }
+        return search(node->right, id);
+    }
+
+    // Helper: Find minimum value node (used during deletion)
+    Node* findMin(Node* node) {
+        while (node->left != nullptr) {
+            node = node->left;
+        }
+        return node;
+    }
+
+    // Helper: Delete a node by ID
+    Node* remove(Node* node, int id) {
+        if (node == nullptr) return node;
+
+        if (id < node->data.id) {
+            node->left = remove(node->left, id);
+        } else if (id > node->data.id) {
+            node->right = remove(node->right, id);
+        } else {
+            // Node with only one child or no child
+            if (node->left == nullptr) {
+                Node* temp = node->right;
+                delete node;
+                return temp;
+            } else if (node->right == nullptr) {
+                Node* temp = node->left;
+                delete node;
+                return temp;
+            }
+            // Node with two children: get the inorder successor
+            Node* temp = findMin(node->right);
+            node->data = temp->data;
+            node->right = remove(node->right, temp->data.id);
+        }
+        return node;
+    }
+
+    // Helper: Display a single candidate
+    void printCandidate(Candidate c) {
+        cout << "ID: " << c.id << " | Name: " << c.name 
+             << " | Skills: " << c.skills << " | AI Score: " << c.score << "\n";
+    }
+
+    // Traversal Helpers
+    void inorder(Node* node) {
+        if (node == nullptr) return;
+        inorder(node->left);
+        printCandidate(node->data);
+        inorder(node->right);
+    }
+
+    void preorder(Node* node) {
+        if (node == nullptr) return;
+        printCandidate(node->data);
+        preorder(node->left);
+        preorder(node->right);
+    }
+
+    void postorder(Node* node) {
+        if (node == nullptr) return;
+        postorder(node->left);
+        postorder(node->right);
+        printCandidate(node->data);
+    }
+
+    // Helper: Collect all candidates to build the Max-Heap
+    void collectCandidates(Node* node, vector<Candidate>& list) {
+        if (node == nullptr) return;
+        collectCandidates(node->left, list);
+        list.push_back(node->data);
+        collectCandidates(node->right, list);
+    }
+
+public:
+    CandidateBST() { root = nullptr; }
+
+    void addCandidate(Candidate c) {
+        root = insert(root, c);
+        cout << "Candidate added successfully.\n";
+    }
+
+    void searchCandidate(int id) {
+        Node* res = search(root, id);
+        if (res != nullptr) {
+            cout << "\n--- Candidate Found ---\n";
+            printCandidate(res->data);
+        } else {
+            cout << "Candidate with ID " << id << " not found.\n";
+        }
+    }
+
+    void updateCandidate(int id) {
+        Node* res = search(root, id);
+        if (res != nullptr) {
+            cout << "Updating Candidate ID " << id << " (" << res->data.name << ")\n";
+            cout << "Enter New Name: ";
+            cin.ignore();
+            getline(cin, res->data.name);
+            cout << "Enter New Skills: ";
+            getline(cin, res->data.skills);
+            cout << "Enter New AI Score (0-100): ";
+            cin >> res->data.score;
+            cout << "Record updated successfully!\n";
+        } else {
+            cout << "Candidate not found.\n";
+        }
+    }
+
+    void deleteCandidate(int id) {
+        root = remove(root, id);
+        cout << "Delete operation completed for ID " << id << ".\n";
+    }
+
+    void generateReports() {
+        if (root == nullptr) {
+            cout << "No records available.\n";
+            return;
+        }
+        cout << "\n--- INORDER REPORT (Sorted by ID) ---\n";
+        inorder(root);
+
+        cout << "\n--- PREORDER REPORT ---\n";
+        preorder(root);
+
+        cout << "\n--- POSTORDER REPORT ---\n";
+        postorder(root);
+
+        cout << "\n--- LEVEL-ORDER REPORT (Breadth-First) ---\n";
+        queue<Node*> q;
+        q.push(root);
+        while (!q.empty()) {
+            Node* curr = q.front();
+            q.pop();
+            printCandidate(curr->data);
+            if (curr->left != nullptr) q.push(curr->left);
+            if (curr->right != nullptr) q.push(curr->right);
+        }
+    }
+
+    vector<Candidate> getAllCandidates() {
+        vector<Candidate> list;
+        collectCandidates(root, list);
+        return list;
+    }
+};
+
+// ==========================================
+// 2. MAX-HEAP FOR CANDIDATE RANKING
+// ==========================================
+class CandidateMaxHeap {
+private:
+    vector<Candidate> heap;
+
+    // Move element up to maintain Max-Heap property
+    void heapifyUp(int index) {
+        int parent = (index - 1) / 2;
+        if (index > 0 && heap[index].score > heap[parent].score) {
+            swap(heap[index], heap[parent]);
+            heapifyUp(parent);
+        }
+    }
+
+    // Move element down to maintain Max-Heap property
+    void heapifyDown(int index) {
+        int largest = index;
+        int left = 2 * index + 1;
+        int right = 2 * index + 2;
+
+        if (left < heap.size() && heap[left].score > heap[largest].score)
+            largest = left;
+
+        if (right < heap.size() && heap[right].score > heap[largest].score)
+            largest = right;
+
+        if (largest != index) {
+            swap(heap[index], heap[largest]);
+            heapifyDown(largest);
+        }
+    }
+
+public:
+    void buildHeap(vector<Candidate> candidates) {
+        heap.clear();
+        for (Candidate c : candidates) {
+            heap.push_back(c);
+            heapifyUp(heap.size() - 1);
+        }
+    }
+
+    void displayRankedCandidates() {
+        if (heap.empty()) {
+            cout << "No candidates to rank.\n";
+            return;
+        }
+
+        // Create a temporary copy so popping doesn't destroy the heap
+        CandidateMaxHeap tempHeap = *this;
+        int rank = 1;
+
+        cout << "\n--- TOP RANKED CANDIDATES (By AI & Interview Score) ---\n";
+        while (!tempHeap.heap.empty()) {
+            Candidate top = tempHeap.heap[0];
+            cout << "Rank #" << rank++ << " -> Score: " << top.score 
+                 << " | ID: " << top.id << " | Name: " << top.name 
+                 << " (" << top.skills << ")\n";
+
+            // Remove root and re-heapify
+            tempHeap.heap[0] = tempHeap.heap.back();
+            tempHeap.heap.pop_back();
+            tempHeap.heapifyDown(0);
+        }
+    }
+};
+
+// ==========================================
+// 3. MAIN MENU-DRIVEN APPLICATION
+// ==========================================
+int main() {
+    CandidateBST bst;
+    CandidateMaxHeap ranker;
+    int choice;
+
+    // Pre-loading some sample data for easy testing
+    bst.addCandidate({105, "Aarav Sharma", "C++, DSA", 88});
+    bst.addCandidate({102, "Priya Patel", "Python, AI", 95});
+    bst.addCandidate({108, "Rohan Verma", "Java, Web", 76});
+    bst.addCandidate({101, "Ananya Iyer", "C++, SQL", 91});
+
+    do {
+        cout << "\n========================================\n";
+        cout << "   AI-BASED JOB RECRUITMENT SYSTEM\n";
+        cout << "========================================\n";
+        cout << "1. Add Candidate\n";
+        cout << "2. Search Candidate (by ID)\n";
+        cout << "3. Update Candidate\n";
+        cout << "4. Remove Candidate\n";
+        cout << "5. Generate Traversal Reports (BST)\n";
+        cout << "6. Rank Candidates by Score (Max-Heap)\n";
+        cout << "0. Exit\n";
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        if (choice == 1) {
+            Candidate c;
+            cout << "Enter Candidate ID: ";
+            cin >> c.id;
+            cin.ignore();
+            cout << "Enter Name: ";
+            getline(cin, c.name);
+            cout << "Enter Skills: ";
+            getline(cin, c.skills);
+            cout << "Enter Interview/AI Score (0-100): ";
+            cin >> c.score;
+            bst.addCandidate(c);
+        } 
+        else if (choice == 2) {
+            int id;
+            cout << "Enter Candidate ID to search: ";
+            cin >> id;
+            bst.searchCandidate(id);
+        } 
+        else if (choice == 3) {
+            int id;
+            cout << "Enter Candidate ID to update: ";
+            cin >> id;
+            bst.updateCandidate(id);
+        } 
+        else if (choice == 4) {
+            int id;
+            cout << "Enter Candidate ID to remove: ";
+            cin >> id;
+            bst.deleteCandidate(id);
+        } 
+        else if (choice == 5) {
+            bst.generateReports();
+        } 
+        else if (choice == 6) {
+            vector<Candidate> all = bst.getAllCandidates();
+            ranker.buildHeap(all);
